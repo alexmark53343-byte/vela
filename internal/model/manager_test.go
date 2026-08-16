@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/alexm/vela/internal/hardware"
 )
@@ -178,5 +179,50 @@ func TestInstalledModelIsNotDescribedAsADownload(t *testing.T) {
 	}
 	if status.Source != "" {
 		t.Errorf("source = %q; showing where it would come from implies it is coming", status.Source)
+	}
+}
+
+// stubBackend stands in for the cloud.
+type stubBackend struct{}
+
+func (stubBackend) Complete(context.Context, []Message, Options) (string, error) {
+	return "{}", nil
+}
+
+// TestLoadDoesNothingOnCloud guards the resource promise from the other side:
+// when the answers come from the network, asking Vela to load must not start an
+// inference server and take the graphics card anyway.
+func TestLoadDoesNothingOnCloud(t *testing.T) {
+	m := NewManager(Paths{Models: t.TempDir(), Runtime: t.TempDir()}, Settings{}, nil)
+	m.UseCloud(stubBackend{}, "stub")
+
+	if err := m.Load(context.Background(), hardware.Capability{}); err != nil {
+		t.Fatalf("Load with a cloud backend: %v", err)
+	}
+	if m.Status().Loaded {
+		t.Fatal("cloud backend reported local weights as loaded")
+	}
+}
+
+// TestLoadIsIdempotent checks the guard that stops the hotkey warm-up and the
+// request behind it from starting two servers. Neither can succeed here (there
+// is no runtime on disk), so the assertion is that concurrent callers are
+// serialised and all come back rather than deadlocking or racing.
+func TestLoadIsIdempotent(t *testing.T) {
+	m := NewManager(Paths{Models: t.TempDir(), Runtime: t.TempDir()}, Settings{}, nil)
+
+	done := make(chan error, 4)
+	for i := 0; i < 4; i++ {
+		go func() { done <- m.Load(context.Background(), hardware.Capability{}) }()
+	}
+	for i := 0; i < 4; i++ {
+		select {
+		case <-done:
+		case <-time.After(15 * time.Second):
+			t.Fatal("concurrent Load calls did not all return")
+		}
+	}
+	if m.Status().Loaded {
+		t.Fatal("reported loaded with nothing installed")
 	}
 }

@@ -225,6 +225,12 @@ func (s *Shell) hostProc(hwnd win.HWND, msg uint32, wparam, lparam uintptr) (uin
 	case win.WM_HOTKEY:
 		if wparam == hotkeyID {
 			s.popup.Toggle()
+			if s.popup.Visible() {
+				// Start warming while the user is still typing. Loading takes
+				// about as long as writing a sentence, so on-demand costs
+				// nothing in practice and costs nothing in memory when idle.
+				go s.warmModel()
+			}
 			return 0, true
 		}
 

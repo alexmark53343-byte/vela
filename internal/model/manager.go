@@ -78,6 +78,12 @@ type Manager struct {
 	paths Paths
 	log   func(event string, fields map[string]any)
 
+	// loadMu serialises starting the runtime. The hotkey warms the model while
+	// the user is still typing and the request that follows needs it loaded:
+	// without this, those two paths race and start two inference servers, which
+	// on a machine with one graphics card is worse than never warming at all.
+	loadMu sync.Mutex
+
 	mu        sync.RWMutex
 	status    Status
 	selection Selection
@@ -373,7 +379,27 @@ func (m *Manager) fail(headline string, err error) {
 // A model that fails to load must never leave the user with nothing: the
 // specification is explicit that Vela switches down and says so, rather than
 // reporting an error and forgetting the request.
+// Load starts the runtime. It is idempotent and safe to call concurrently: a
+// caller arriving while another load is in flight waits for it and then finds
+// the model already up, rather than starting a second one.
 func (m *Manager) Load(ctx context.Context, cap hardware.Capability) error {
+	m.loadMu.Lock()
+	defer m.loadMu.Unlock()
+
+	m.mu.RLock()
+	srv, cloud := m.server, m.cloud
+	m.mu.RUnlock()
+	if cloud != nil {
+		// Nothing to load: the answers are coming from the network.
+		return nil
+	}
+	if srv != nil && srv.Ready() {
+		return nil
+	}
+	return m.load(ctx, cap)
+}
+
+func (m *Manager) load(ctx context.Context, cap hardware.Capability) error {
 	for {
 		sel := m.Selection()
 		if sel.Model.ID == "" {
@@ -560,7 +586,7 @@ func (m *Manager) UpdateSettings(s Settings) {
 // is the difference between an assistant that lives quietly in the background
 // and one they uninstall.
 func (m *Manager) WatchIdle(ctx context.Context) {
-	ticker := time.NewTicker(30 * time.Second)
+	ticker := time.NewTicker(20 * time.Second)
 	defer ticker.Stop()
 	for {
 		select {

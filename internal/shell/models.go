@@ -5,6 +5,7 @@ package shell
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/shirou/gopsutil/v4/disk"
 
@@ -130,11 +131,10 @@ func (s *Shell) planModel() {
 		return
 	}
 
-	status := s.models.Plan(cap, profile)
-	// Weights already on disk mean there is nothing to approve: load them.
-	if status.Stage == model.StageLoading {
-		go s.loadModel()
-	}
+	// Planning only. The weights are not loaded here: holding several gigabytes
+	// and the graphics card for an assistant nobody has opened yet is the
+	// opposite of living quietly in the background.
+	s.models.Plan(cap, profile)
 }
 
 // loadModel starts the runtime, reporting honestly if it cannot.
@@ -191,4 +191,37 @@ func describeModelSize(bytes int64) string {
 		return ""
 	}
 	return fmt.Sprintf("%.1f GB", float64(bytes)/gb)
+}
+
+// warmModel loads the weights in the background when the panel opens.
+//
+// The alternative is loading at startup and holding the graphics card for
+// hours, which on a machine with one card and another application is simply
+// rude. Opening the panel is the earliest honest signal that the model is about
+// to be needed.
+func (s *Shell) warmModel() {
+	if s.models == nil {
+		return
+	}
+	// StageLoading is what planning leaves behind for weights already on disk:
+	// "ready to load", not "loading". Treating it as in-flight was why pressing
+	// the hotkey warmed nothing at all.
+	st := s.models.Status()
+	if st.Loaded || !st.Installed {
+		return
+	}
+
+	s.mu.RLock()
+	cap := s.capab
+	ready := s.detected
+	s.mu.RUnlock()
+	if !ready {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	if err := s.models.Load(ctx, cap); err != nil {
+		s.log.Debug("model.warm_failed", logx.F("error", err.Error()))
+	}
 }

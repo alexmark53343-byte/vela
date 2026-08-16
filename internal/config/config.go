@@ -65,6 +65,10 @@ type Model struct {
 	KeepLoaded bool `json:"keep_loaded"`
 	// AutoUnloadMinutes releases the model after this much idle time. Zero
 	// disables auto-unload.
+	//
+	// Deliberately short. The weights are loaded when the panel opens and let go
+	// soon after, so an assistant nobody is talking to holds nothing. Reloading
+	// costs a few seconds and happens while the user is typing.
 	AutoUnloadMinutes int `json:"auto_unload_minutes"`
 	// LowMemoryMode forces the conservative tier regardless of detected
 	// hardware.
@@ -103,7 +107,7 @@ func Default() Config {
 		Model: Model{
 			Selection:         ModelAuto,
 			KeepLoaded:        true,
-			AutoUnloadMinutes: 20,
+			AutoUnloadMinutes: 3,
 			GPUOffload:        true,
 		},
 		Privacy: Privacy{
