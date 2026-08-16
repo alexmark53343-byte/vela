@@ -11,7 +11,7 @@
 # .gitignore, no licence) at https://github.com/new and name it "vela".
 
 param(
-    [Parameter(Mandatory = $true)][string]$User,
+    [string]$User = "alexmark53343-byte",
     [string]$Repo = "vela",
     [string]$Branch = "main"
 )
