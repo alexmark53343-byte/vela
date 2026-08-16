@@ -3,9 +3,10 @@
 package win
 
 import (
-	"strings"
 	"syscall"
 	"unsafe"
+
+	"github.com/alexm/vela/internal/locale"
 )
 
 var procGetUserDefaultLocaleName = kernel32.NewProc("GetUserDefaultLocaleName")
@@ -31,23 +32,9 @@ func SystemLocale() string {
 	return name
 }
 
-// LanguageName maps a locale onto the language's own name, which is what a
-// model responds to best: asking for "Italiano" beats asking for "it-IT".
-func LanguageName(locale string) string {
-	code := strings.ToLower(locale)
-	if i := strings.IndexAny(code, "-_"); i > 0 {
-		code = code[:i]
-	}
-	names := map[string]string{
-		"it": "Italiano", "en": "English", "es": "Español", "fr": "Français",
-		"de": "Deutsch", "pt": "Português", "nl": "Nederlands", "pl": "Polski",
-		"ru": "Русский", "tr": "Türkçe", "sv": "Svenska", "da": "Dansk",
-		"no": "Norsk", "fi": "Suomi", "cs": "Čeština", "el": "Ελληνικά",
-		"ro": "Română", "hu": "Magyar", "uk": "Українська", "ja": "日本語",
-		"ko": "한국어", "zh": "中文", "ar": "العربية", "he": "עברית",
-	}
-	if name, ok := names[code]; ok {
-		return name
-	}
-	return "English"
-}
+// LanguageName maps a locale onto the language's own name.
+//
+// The table lives in internal/locale so that the terminal build on a Mac,
+// which cannot import anything from this package, resolves the same language
+// from the same list.
+func LanguageName(tag string) string { return locale.LanguageName(tag) }
