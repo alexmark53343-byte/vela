@@ -69,6 +69,13 @@ looking for them.
 
 <img src="docs/model.png" alt="Hardware profile and model choice" width="760">
 
+**It gets out of the way when you close it.** An assistant that squats on eight
+gigabytes and your graphics card so it can answer a question nobody asked is a
+background process, not a tool. Vela idles at around 30 MB with no model in
+memory at all. The weights load when you press the hotkey — roughly six seconds
+on a Ryzen 5 5600X with an RTX 3050, most of it while you are still typing — and
+are released again after three idle minutes.
+
 **It refuses to lie to you.** This is the part that took the most work:
 
 - Nothing is reported as done until the system has been re-read to confirm it
