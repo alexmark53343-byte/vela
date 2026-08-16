@@ -152,3 +152,52 @@ func CreateShortcut(linkPath, target, description, iconPath string) error {
 	}
 	return nil
 }
+
+// ResolveShortcut reads the target an existing .lnk points at.
+//
+// The name a person uses and the name Windows runs are often unrelated:
+// "CurseForge" is a shortcut to OverwolfLauncher.exe, and its windows run as
+// Overwolf and OverwolfBrowser. Following the shortcut is the only way to get
+// from what the user said to what is actually in the process table.
+func ResolveShortcut(linkPath string) (string, error) {
+	hr, _, _ := procCoInitializeEx.Call(0, coinitApartmentThreaded)
+	if hr != 0 && hr != 1 {
+		return "", fmt.Errorf("COM could not be started")
+	}
+	defer procCoUninitialize.Call()
+
+	var link *iShellLinkW
+	hr, _, _ = procCoCreateInst.Call(
+		uintptr(unsafe.Pointer(&clsidShellLink)), 0, clsctxInprocServer,
+		uintptr(unsafe.Pointer(&iidShellLinkW)), uintptr(unsafe.Pointer(&link)))
+	if hr != 0 || link == nil {
+		return "", fmt.Errorf("the shell refused to read the shortcut")
+	}
+	defer syscall.SyscallN(link.vtbl.Release, uintptr(unsafe.Pointer(link)))
+
+	var persist *iPersistFile
+	hr, _, _ = syscall.SyscallN(link.vtbl.QueryInterface, uintptr(unsafe.Pointer(link)),
+		uintptr(unsafe.Pointer(&iidPersistFile)), uintptr(unsafe.Pointer(&persist)))
+	if hr != 0 || persist == nil {
+		return "", fmt.Errorf("the shortcut could not be opened")
+	}
+	defer syscall.SyscallN(persist.vtbl.Release, uintptr(unsafe.Pointer(persist)))
+
+	// STGM_READ
+	if hr, _, _ = syscall.SyscallN(persist.vtbl.Load, uintptr(unsafe.Pointer(persist)),
+		uintptr(unsafe.Pointer(utf16Ptr(linkPath))), 0); hr != 0 {
+		return "", fmt.Errorf("the shortcut could not be read")
+	}
+
+	buf := make([]uint16, 260)
+	// SLGP_RAWPATH keeps environment variables unexpanded but avoids the
+	// shell's own guessing; the caller only needs the executable name.
+	syscall.SyscallN(link.vtbl.GetPath, uintptr(unsafe.Pointer(link)),
+		uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), 0, 0)
+
+	target := syscall.UTF16ToString(buf)
+	if target == "" {
+		return "", fmt.Errorf("the shortcut has no target")
+	}
+	return target, nil
+}

@@ -117,6 +117,18 @@ func CloseApp(name string, p Phrases) Result {
 		return Result{Failed: fmt.Sprintf(p.NotRunning, name)}
 	}
 
+	// Follow the shortcut to the folder the application really lives in.
+	// "CurseForge" is a shortcut to OverwolfLauncher.exe and its windows run as
+	// Overwolf and OverwolfBrowser: the word the user said appears in no
+	// process name at all, so matching on it alone finds nothing and reports
+	// "not running" about an application that is plainly on screen.
+	var installDir string
+	if app, ok := FindApp(name); ok {
+		if target, err := resolveTarget(app.Path); err == nil && target != "" {
+			installDir = strings.ToLower(filepath.Dir(target))
+		}
+	}
+
 	procs, err := process.Processes()
 	if err != nil {
 		return Result{Failed: "the process list could not be read"}
@@ -130,7 +142,17 @@ func CloseApp(name string, p Phrases) Result {
 			continue
 		}
 		flat := normaliseApp(strings.TrimSuffix(n, filepath.Ext(n)))
-		if flat == want || strings.Contains(flat, want) || strings.Contains(want, flat) && len(flat) >= 4 {
+
+		match := flat == want || strings.Contains(flat, want) ||
+			(len(flat) >= 4 && strings.Contains(want, flat))
+		if !match && installDir != "" {
+			// Anything running out of the application's own folder is part of
+			// it, whatever the executable happens to be called.
+			if exe, err := proc.Exe(); err == nil && exe != "" {
+				match = strings.HasPrefix(strings.ToLower(exe), installDir)
+			}
+		}
+		if match {
 			targets = append(targets, proc)
 			if label == "" {
 				label = n
