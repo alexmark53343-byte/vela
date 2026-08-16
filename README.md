@@ -82,6 +82,12 @@ into the next prompt as examples of how you phrase things. Nothing is learned
 from a plan you refused, nothing is learned from a failure, and with history
 switched off nothing is written at all. `vela forget` erases the lot.
 
+Measured on this machine, against the 14B it actually ships with: on plainly
+worded requests memory changed nothing, 18/18 either way — there was no room to
+improve. On requests where the words alone do not say what to do ("curse",
+"il solito", "ram") it went from 7/10 to 8/10. One request in ten, on a sample
+of ten. Suggestive, not proof, and written here as such.
+
 **It runs on a Mac too, in a terminal.** The tray icon, the global hotkey and
 the frosted panel are hand-rolled Win32 and stay on Windows. Everything
 underneath — understanding, planning, the guardrail, the verifier — builds and
