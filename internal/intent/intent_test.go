@@ -395,3 +395,37 @@ func TestPromptNamesEveryIntent(t *testing.T) {
 		}
 	}
 }
+
+// TestLearnedBlockLandsLast checks the ordering that keeps learning from
+// becoming a way to rewrite the rules. Examples may inform the model; they may
+// not contradict what it was told to do.
+func TestLearnedBlockLandsLast(t *testing.T) {
+	const learned = "This user's past requests and what they meant:\n- \"apri curse\" -> LAUNCH_APP"
+	got := SystemPromptWith("Italiano", learned)
+
+	if !strings.HasSuffix(got, learned) {
+		t.Error("the learned block is not the last thing the model reads")
+	}
+	if !strings.HasPrefix(got, SystemPrompt) {
+		t.Error("the rules no longer come first")
+	}
+	if SystemPromptWith("Italiano", "   ") != SystemPromptFor("Italiano") {
+		t.Error("an empty learned block still changed the prompt")
+	}
+}
+
+// TestPromptWithLearningStaysAffordable extends the length budget to the whole
+// thing the model actually receives. The original budget was set because a
+// long prompt made a 14B answer UNKNOWN to its own examples; learning must not
+// reintroduce that by the back door.
+func TestPromptWithLearningStaysAffordable(t *testing.T) {
+	const budget = 2400 // characters: the 1600 base plus a bounded learned block
+	learned := "This user's past requests and what they meant:\n" +
+		strings.Repeat("- \"una richiesta abbastanza lunga da contare\" -> SEARCH_FILES\n", 10)
+
+	got := SystemPromptWith("Italiano", learned)
+	if len(got) > budget {
+		t.Errorf("prompt with learning is %d characters, over the %d budget",
+			len(got), budget)
+	}
+}

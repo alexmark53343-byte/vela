@@ -1,5 +1,10 @@
 package executor
 
+import (
+	"fmt"
+	"time"
+)
+
 // Phrases are the result sentences the user reads. They live here rather than
 // as literals at each call site so a second language is a table, not a hunt
 // through the executor.
@@ -34,6 +39,29 @@ type Phrases struct {
 	NotRunning    string // %s
 	Closed        string
 	StillRunning  string // %d
+
+	// LabelTime and friends are the row labels on a result. They were English
+	// literals at the call site, which is how an Italian desktop ended up being
+	// told "Time zone".
+	LabelTime     string
+	LabelDate     string
+	LabelTimeZone string
+	// At joins a time to a date: "23:00 on Sunday" / "23:00 di domenica".
+	At string
+	// Weekdays and Months are the calendar in the user's language. Go formats
+	// dates in English and offers no way to ask for another, so the names are
+	// carried here. Empty means "use Go's English".
+	Weekdays [7]string
+	Months   [12]string
+}
+
+// FormatDate writes a date the way this language writes one.
+func (p Phrases) FormatDate(t time.Time) string {
+	if p.Weekdays[0] == "" {
+		return t.Format("Monday 2 January 2006")
+	}
+	return fmt.Sprintf("%s %d %s %d",
+		p.Weekdays[int(t.Weekday())], t.Day(), p.Months[int(t.Month())-1], t.Year())
 }
 
 var phrasesEN = Phrases{
@@ -45,6 +73,10 @@ var phrasesEN = Phrases{
 	MoreThanShown: "There were more matches than could be listed.",
 	RanOutOfTime:  "The search ran out of time, so this may be incomplete.",
 	TimeAndDate:   "Time and date",
+	LabelTime:     "Time",
+	LabelDate:     "Date",
+	LabelTimeZone: "Time zone",
+	At:            "on",
 	DiskSpace:     "Disk space",
 	Running:       "Running programs",
 	ThisPC:        "This PC",
@@ -74,6 +106,14 @@ var phrasesIT = Phrases{
 	MoreThanShown: "C'erano più risultati di quelli elencabili.",
 	RanOutOfTime:  "La ricerca è scaduta, quindi potrebbe essere incompleta.",
 	TimeAndDate:   "Ora e data",
+	LabelTime:     "Ora",
+	LabelDate:     "Data",
+	LabelTimeZone: "Fuso orario",
+	At:            "di",
+	Weekdays: [7]string{"domenica", "lunedì", "martedì", "mercoledì",
+		"giovedì", "venerdì", "sabato"},
+	Months: [12]string{"gennaio", "febbraio", "marzo", "aprile", "maggio",
+		"giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
 	DiskSpace:     "Spazio su disco",
 	Running:       "Programmi in esecuzione",
 	ThisPC:        "Questo PC",

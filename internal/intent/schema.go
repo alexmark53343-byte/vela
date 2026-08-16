@@ -126,3 +126,18 @@ func UserPrompt(request string) string {
 	request = strings.ReplaceAll(request, "\x00", "")
 	return "Request:\n<<<\n" + request + "\n>>>"
 }
+
+// SystemPromptWith adds what Vela has learned about this particular user.
+//
+// The block is appended rather than woven in, and it is appended last, so that
+// a store which has learned something wrong can never rewrite the rules: it can
+// only add examples underneath them. The examples are quoted as past requests,
+// not as instructions, for the same reason the user's own request is fenced.
+func SystemPromptWith(language, learned string) string {
+	base := SystemPromptFor(language)
+	learned = strings.TrimSpace(learned)
+	if learned == "" {
+		return base
+	}
+	return base + "\n\n" + learned
+}

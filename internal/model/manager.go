@@ -675,3 +675,17 @@ func (m *Manager) installedFallback(current Model) (Model, bool) {
 	}
 	return Model{}, false
 }
+
+// Address is where the local runtime is answering, or empty if it is not up.
+//
+// Nothing in the product needs this: the client is handed out ready-made. It
+// exists so the runtime can be measured from outside the process, which is the
+// only way to tell whether a change to the prompt actually helped.
+func (m *Manager) Address() string {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.server == nil || !m.server.Ready() {
+		return ""
+	}
+	return m.server.BaseURL()
+}

@@ -25,6 +25,7 @@ import (
 	"github.com/alexm/vela/internal/executor"
 	"github.com/alexm/vela/internal/hardware"
 	"github.com/alexm/vela/internal/intent"
+	"github.com/alexm/vela/internal/learn"
 	"github.com/alexm/vela/internal/locale"
 	"github.com/alexm/vela/internal/model"
 	"github.com/alexm/vela/internal/paths"
@@ -72,6 +73,7 @@ const Usage = `vela — a local AI that does things on your computer
   vela ask -y "..."                     do not stop for confirmation
   vela status                           hardware, model and runtime
   vela model                            what would be loaded, and why
+  vela forget                           erase everything Vela learned about you
 
 The model runs on this machine. Nothing is sent anywhere.
 `
@@ -109,6 +111,14 @@ func Run(ctx context.Context, args []string, opts Options) int {
 		return runStatus(ctx, opts)
 	case "model":
 		return runModel(ctx, opts)
+	case "serve":
+		minutes := 30
+		if len(args) > 1 {
+			fmt.Sscanf(args[1], "%d", &minutes)
+		}
+		return runServe(ctx, opts, minutes)
+	case "forget":
+		return runForget(ctx, opts)
 	case "help", "-h", "--help":
 		fmt.Fprint(opts.Out, Usage)
 		return 0
@@ -124,6 +134,7 @@ type session struct {
 	profile hardware.Profile
 	capab   hardware.Capability
 	models  *model.Manager
+	learned *learn.Store
 	opts    Options
 }
 
@@ -164,7 +175,18 @@ func open(ctx context.Context, opts Options) (*session, error) {
 	mgr.KillOrphanedRuntime()
 	mgr.Plan(capab, profile)
 
-	return &session{cfg: store, profile: profile, capab: capab, models: mgr, opts: opts}, nil
+	// What Vela has learned about this user lives beside the settings, and is
+	// only written when the user allows a history to be kept at all.
+	root, err := paths.Root()
+	if err != nil {
+		return nil, err
+	}
+	learned := learn.Open(filepath.Join(root, "learned.json"), cfg.Privacy.StoreHistory)
+
+	return &session{
+		cfg: store, profile: profile, capab: capab,
+		models: mgr, learned: learned, opts: opts,
+	}, nil
 }
 
 func (s *session) progress(format string, args ...any) {
@@ -282,9 +304,53 @@ func runAsk(ctx context.Context, request string, opts Options) int {
 	result := s.runner().Run(ctx, plan, in)
 	writeResult(opts.Out, result)
 	if result.Failed != "" {
+		// A run that failed proves nothing about whether the request was
+		// understood correctly, so nothing is learned from it.
 		return 1
 	}
+	s.remember(request, in, result)
+	if err := s.learned.Save(); err != nil {
+		s.progress("what Vela learned could not be saved: %v", err)
+	}
 	return 0
+}
+
+// remember records what worked.
+//
+// The bar is deliberately high: the plan ran, the guardrail allowed it, the
+// user agreed to anything that needed agreeing to, and the verifier confirmed
+// the effect afterwards. Anything less is a guess, and a store full of guesses
+// makes the model worse rather than better.
+func (s *session) remember(request string, in intent.Intent, r executor.Result) {
+	if !r.Verified {
+		return
+	}
+	s.learned.LearnExample(request, string(in.Kind))
+
+	switch in.Kind {
+	case intent.LaunchApp, intent.CloseApp:
+		// r.Summary is the real application name the query resolved to, which
+		// is exactly the mapping that took three attempts to get right for
+		// "curse" and CurseForge.
+		if q := strings.TrimSpace(in.Query); q != "" && r.Summary != "" && !strings.EqualFold(q, r.Summary) {
+			s.learned.LearnAlias(q, r.Summary, "")
+		}
+	}
+
+	// Directories that actually held something are where this person's files
+	// live, whatever the defaults say.
+	seen := map[string]bool{}
+	for i, m := range r.Matches {
+		if i >= 5 {
+			break
+		}
+		dir := filepath.Dir(m.Path)
+		if dir == "" || dir == "." || seen[dir] {
+			continue
+		}
+		seen[dir] = true
+		s.learned.LearnPlace(dir)
+	}
 }
 
 // classify asks the model what the request means.
@@ -297,7 +363,7 @@ func (s *session) classify(ctx context.Context, request string) (intent.Intent, 
 	defer cancel()
 
 	raw, err := client.Complete(ctx, []model.Message{
-		{Role: "system", Content: intent.SystemPromptFor(s.opts.Language)},
+		{Role: "system", Content: intent.SystemPromptWith(s.opts.Language, s.learned.Prompt(request))},
 		{Role: "user", Content: intent.UserPrompt(request)},
 	}, model.Options{
 		Temperature: 0.1,
@@ -397,6 +463,8 @@ func runStatus(ctx context.Context, opts Options) int {
 	fmt.Fprintf(w, "%-18s %v\n", "Installed", st.Installed)
 	fmt.Fprintf(w, "%-18s %v\n", "Loaded now", st.Loaded)
 	fmt.Fprintf(w, "%-18s %s\n", "Language", opts.Language)
+	ex, al, pl := s.learned.Counts()
+	fmt.Fprintf(w, "%-18s %d phrasings, %d app names, %d folders\n", "Learned", ex, al, pl)
 	for _, warning := range p.Warnings {
 		fmt.Fprintf(w, "  warning: %s\n", warning)
 	}
@@ -428,6 +496,67 @@ func runModel(ctx context.Context, opts Options) int {
 	}
 	if dir, err := paths.Models(); err == nil {
 		fmt.Fprintf(opts.Out, "Weights live in %s\n", filepath.Clean(dir))
+	}
+	return 0
+}
+
+// runForget erases what Vela learned. It asks first, because "forget
+// everything" is not recoverable and a mistyped command should not cost
+// someone months of accumulated corrections.
+func runForget(ctx context.Context, opts Options) int {
+	s, err := open(ctx, opts)
+	if err != nil {
+		fmt.Fprintf(opts.Err, "%v\n", err)
+		return 1
+	}
+	ex, al, pl := s.learned.Counts()
+	if ex+al+pl == 0 {
+		fmt.Fprintln(opts.Out, "Nothing had been learned.")
+		return 0
+	}
+	if !s.confirm(fmt.Sprintf("Erase %d phrasings, %d app names and %d folders?", ex, al, pl)) {
+		fmt.Fprintln(opts.Out, "Kept.")
+		return 1
+	}
+	if err := s.learned.Forget(); err != nil {
+		fmt.Fprintf(opts.Err, "%v\n", err)
+		return 1
+	}
+	fmt.Fprintln(opts.Out, "Forgotten. Vela starts from nothing again.")
+	return 0
+}
+
+// runServe loads the model and holds it, printing the address it answers on.
+//
+// It exists because the graphical build suspends its hotkey while a fullscreen
+// application owns the screen — correct behaviour, and it makes the model
+// unreachable exactly when someone wants to measure it. It is also how the
+// benchmark in internal/learn gets something to talk to.
+func runServe(ctx context.Context, opts Options, minutes int) int {
+	s, err := open(ctx, opts)
+	if err != nil {
+		fmt.Fprintf(opts.Err, "%v\n", err)
+		return 1
+	}
+	defer s.models.Unload("serve ended")
+
+	if err := s.ready(ctx); err != nil {
+		fmt.Fprintf(opts.Err, "%v\n", err)
+		return 1
+	}
+	addr := s.models.Address()
+	if addr == "" {
+		fmt.Fprintln(opts.Err, "the runtime is loaded but reported no address")
+		return 1
+	}
+	fmt.Fprintln(opts.Out, addr)
+
+	if minutes <= 0 {
+		minutes = 30
+	}
+	select {
+	case <-ctx.Done():
+	case <-time.After(time.Duration(minutes) * time.Minute):
 	}
 	return 0
 }

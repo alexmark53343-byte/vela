@@ -129,12 +129,12 @@ func runTime(p Phrases) Result {
 
 	return Result{
 		Title:    p.TimeAndDate,
-		Summary:  now.Format("15:04") + " on " + now.Format("Monday 2 January 2006"),
+		Summary:  now.Format("15:04") + " " + p.At + " " + p.FormatDate(now),
 		Verified: true,
 		Facts: []Fact{
-			{Label: "Time", Value: now.Format("15:04:05")},
-			{Label: "Date", Value: now.Format("Monday 2 January 2006")},
-			{Label: "Time zone", Value: fmt.Sprintf("%s (UTC%+d)", zone, offset/3600)},
+			{Label: p.LabelTime, Value: now.Format("15:04:05")},
+			{Label: p.LabelDate, Value: p.FormatDate(now)},
+			{Label: p.LabelTimeZone, Value: fmt.Sprintf("%s (UTC%+d)", zone, offset/3600)},
 		},
 	}
 }
