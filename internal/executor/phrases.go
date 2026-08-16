@@ -1,0 +1,91 @@
+package executor
+
+// Phrases are the result sentences the user reads. They live here rather than
+// as literals at each call site so a second language is a table, not a hunt
+// through the executor.
+//
+// Only text the user sees is translated. Log events, tool names and intent
+// identifiers stay English: they are identifiers, and translating them would
+// break the things that match on them.
+type Phrases struct {
+	FoundIt       string
+	FoundN        string // %d
+	NothingFound  string
+	LookedThrough string // %d, %s
+	Denied        string // %d
+	MoreThanShown string
+	RanOutOfTime  string
+	TimeAndDate   string
+	DiskSpace     string
+	Running       string
+	ThisPC        string
+	LookedItUp    string
+	LeftYourPC    string // %d
+	ReadLive      string
+	Offline       string
+	WebOff        string
+	CreatedFile   string
+	CreatedFolder string
+	Opened        string
+	ConfirmCreate string // %s
+	ConfirmOpen   string // %s
+	Cancelled     string
+}
+
+var phrasesEN = Phrases{
+	FoundIt:       "Found it.",
+	FoundN:        "Found %d matches.",
+	NothingFound:  "Nothing matched.",
+	LookedThrough: "Looked through %d items in %s.",
+	Denied:        "%d folders could not be opened; Windows denied access.",
+	MoreThanShown: "There were more matches than could be listed.",
+	RanOutOfTime:  "The search ran out of time, so this may be incomplete.",
+	TimeAndDate:   "Time and date",
+	DiskSpace:     "Disk space",
+	Running:       "Running programs",
+	ThisPC:        "This PC",
+	LookedItUp:    "Looked it up",
+	LeftYourPC:    "Answered from %d web page(s). This request left your PC.",
+	ReadLive:      "Read live.",
+	Offline:       "Internet access isn't available right now.",
+	WebOff:        "Internet access is switched off. Turn it on in Settings to let Vela look things up.",
+	CreatedFile:   "Created",
+	CreatedFolder: "Folder created",
+	Opened:        "Opened",
+	ConfirmCreate: "Vela will create %s. Nothing has been written yet.",
+	ConfirmOpen:   "Vela will open %s.",
+	Cancelled:     "Cancelled. Nothing was changed.",
+}
+
+var phrasesIT = Phrases{
+	FoundIt:       "Trovato.",
+	FoundN:        "Trovati %d risultati.",
+	NothingFound:  "Nessun risultato.",
+	LookedThrough: "Esaminati %d elementi in %s.",
+	Denied:        "%d cartelle non si sono potute aprire: Windows ha negato l'accesso.",
+	MoreThanShown: "C'erano più risultati di quelli elencabili.",
+	RanOutOfTime:  "La ricerca è scaduta, quindi potrebbe essere incompleta.",
+	TimeAndDate:   "Ora e data",
+	DiskSpace:     "Spazio su disco",
+	Running:       "Programmi in esecuzione",
+	ThisPC:        "Questo PC",
+	LookedItUp:    "Cercato online",
+	LeftYourPC:    "Risposta da %d pagina/e web. Questa richiesta è uscita dal tuo PC.",
+	ReadLive:      "Letto in tempo reale.",
+	Offline:       "L'accesso a internet non è disponibile in questo momento.",
+	WebOff:        "L'accesso a internet è disattivato. Attivalo nelle Impostazioni per far cercare Vela.",
+	CreatedFile:   "Creato",
+	CreatedFolder: "Cartella creata",
+	Opened:        "Aperto",
+	ConfirmCreate: "Vela creerà %s. Non è stato ancora scritto niente.",
+	ConfirmOpen:   "Vela aprirà %s.",
+	Cancelled:     "Annullato. Non è stato modificato niente.",
+}
+
+// PhrasesFor returns the table for a language name, falling back to English.
+func PhrasesFor(language string) Phrases {
+	if language == "Italiano" {
+		return phrasesIT
+	}
+	return phrasesEN
+}

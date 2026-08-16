@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-view="home">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vela</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- The whole window is one floating object: a single surface, no nested cards. -->
+<main class="panel" id="panel" role="application" aria-label="Vela assistant">
+
+  <header class="chrome" id="chrome">
+    <div class="chrome-mark" aria-hidden="true">
+      <svg viewBox="-1.15 -1.15 2.3 2.3" class="mark"><path d="M 0,-1 Q 0.15,-0.15 1,0 Q 0.15,0.15 0,1 Q -0.15,0.15 -1,0 Q -0.15,-0.15 0,-1 Z"/></svg>
+    </div>
+    <div class="chrome-title" id="chromeTitle"></div>
+    <div class="chrome-actions">
+      <button class="icon-btn" id="btnSettings" type="button" aria-label="Settings" title="Settings">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h6M13 7h4M3 13h4M11 13h6"/><circle cx="11" cy="7" r="2"/><circle cx="9" cy="13" r="2"/></svg>
+      </button>
+      <button class="icon-btn" id="btnClose" type="button" aria-label="Close" title="Close (Esc)">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 6 8 8M14 6l-8 8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="content" id="content">
+
+    <!-- HOME ------------------------------------------------------------- -->
+    <section class="view" data-view="home" aria-labelledby="homeHeading">
+      <div class="spark" id="spark" aria-hidden="true">
+        <svg viewBox="-1.15 -1.15 2.3 2.3" class="mark"><path d="M 0,-1 Q 0.15,-0.15 1,0 Q 0.15,0.15 0,1 Q -0.15,0.15 -1,0 Q -0.15,-0.15 0,-1 Z"/></svg>
+      </div>
+      <h1 class="display" id="homeHeading" data-i18n="home.heading">What do you want to do?</h1>
+
+      <div class="field" id="field">
+        <textarea id="input" rows="1" spellcheck="false" autocomplete="off"
+                  aria-labelledby="homeHeading"
+                  aria-describedby="fieldHint"
+                  placeholder="Find my Minecraft config…" data-i18n-placeholder="home.placeholder"></textarea>
+        <div class="field-glow" aria-hidden="true"></div>
+      </div>
+
+      <p class="hint" id="fieldHint">
+        <span id="hotkeyHint">Ctrl + Space to open anytime</span>
+        <span class="hint-sep" aria-hidden="true">·</span>
+        <span id="stateHint" class="state-chip"><i class="dot" data-tone="ai"></i><span id="stateText">Starting</span></span>
+      </p>
+    </section>
+
+    <!-- THINKING --------------------------------------------------------- -->
+    <section class="view" data-view="thinking" aria-live="polite">
+      <div class="spark thinking" aria-hidden="true">
+        <svg viewBox="-1.15 -1.15 2.3 2.3" class="mark"><path d="M 0,-1 Q 0.15,-0.15 1,0 Q 0.15,0.15 0,1 Q -0.15,0.15 -1,0 Q -0.15,-0.15 0,-1 Z"/></svg>
+      </div>
+      <h2 class="title" id="thinkingTitle" data-i18n="thinking.title">Thinking</h2>
+      <p class="subtle" id="thinkingDetail" data-i18n="thinking.detail">Understanding your request</p>
+      <p class="echo" id="thinkingEcho"></p>
+    </section>
+
+    <!-- RESULT ----------------------------------------------------------- -->
+    <section class="view" data-view="result" aria-live="polite">
+      <div class="result-head">
+        <span class="badge" id="resultBadge" data-tone="ok" aria-hidden="true"></span>
+        <h2 class="title" id="resultTitle">Done</h2>
+      </div>
+      <p class="subtle" id="resultMessage"></p>
+      <div class="notice" id="resultNotice" data-tone="warn" hidden></div>
+      <div class="found-list" id="resultFound" hidden></div>
+      <div class="plan" id="resultPlan" hidden></div>
+      <div class="mono" id="resultDetail" hidden></div>
+      <div class="actions" id="resultActions"></div>
+    </section>
+
+    <!-- MODEL ------------------------------------------------------------ -->
+    <section class="view" data-view="model" aria-labelledby="modelHeading">
+      <h2 class="title" id="modelHeading" data-i18n="model.heading">Local AI</h2>
+      <p class="subtle" id="modelSummary">Reading your hardware…</p>
+
+      <!-- Setup card: shown only while the local AI still needs installing. -->
+      <div class="setup" id="setupCard" hidden>
+        <div class="setup-head">
+          <span class="setup-name" id="setupName">Balanced Local</span>
+          <span class="setup-size" id="setupSize"></span>
+        </div>
+        <p class="setup-note" id="setupNote">We are setting up an AI that suits this PC.</p>
+        <dl class="specs setup-specs">
+          <div class="spec"><dt>Source</dt><dd id="setupSource"></dd></div>
+          <div class="spec"><dt>Runs on</dt><dd id="setupRuns"></dd></div>
+        </dl>
+
+        <div class="meter" id="setupMeter" hidden>
+          <div class="meter-track"><div class="meter-fill" id="setupFill"></div></div>
+          <div class="meter-line">
+            <span id="setupProgressText">Starting…</span>
+            <span id="setupEta"></span>
+          </div>
+        </div>
+
+        <div class="actions" id="setupActions"></div>
+      </div>
+
+      <dl class="specs" id="modelSpecs"></dl>
+
+      <details class="disclosure" id="modelWhy" hidden>
+        <summary>Show details</summary>
+        <ul class="reasons" id="modelReasons"></ul>
+      </details>
+
+      <div class="notice" id="modelNotice" hidden></div>
+    </section>
+
+    <!-- SETTINGS --------------------------------------------------------- -->
+    <section class="view" data-view="settings" aria-labelledby="settingsHeading">
+      <h2 class="title" id="settingsHeading" data-i18n="view.settings">Settings</h2>
+
+      <div class="group">
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.shortcut">Shortcut</span>
+            <span class="row-sub">Opens Vela from anywhere</span>
+          </div>
+          <input class="input-inline" id="setHotkey" type="text" spellcheck="false" aria-label="Global shortcut">
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title">Appearance</span>
+            <span class="row-sub">Glass material of the panel</span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-label="Appearance">
+            <button type="button" role="radio" aria-checked="true"  data-appearance="system">Auto</button>
+            <button type="button" role="radio" aria-checked="false" data-appearance="light">Light</button>
+            <button type="button" role="radio" aria-checked="false" data-appearance="dark">Dark</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.startup">Start with Windows</span>
+            <span class="row-sub">Vela waits quietly in the tray</span>
+          </div>
+          <button class="switch" id="setLaunchStartup" role="switch" aria-checked="false" aria-label="Start with Windows"><i></i></button>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.desktopShortcut">Desktop shortcut</span>
+            <span class="row-sub">Also adds it to the Start Menu</span>
+          </div>
+          <button class="btn" id="btnShortcut" type="button">Create</button>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.reduceMotion">Reduce motion</span>
+            <span class="row-sub">Less animation, same behaviour</span>
+          </div>
+          <button class="switch" id="setReduceMotion" role="switch" aria-checked="false" aria-label="Reduce motion"><i></i></button>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.closeAway">Close when I click away</span>
+            <span class="row-sub">Off keeps the panel on screen</span>
+          </div>
+          <button class="switch" id="setHideOnBlur" role="switch" aria-checked="false" aria-label="Close when I click away"><i></i></button>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.contrast">Higher contrast</span>
+            <span class="row-sub">Stronger surfaces and edges</span>
+          </div>
+          <button class="switch" id="setHighContrast" role="switch" aria-checked="false" aria-label="Higher contrast"><i></i></button>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.keepLoaded">Keep AI loaded</span>
+            <span class="row-sub">Instant answers, more memory in use</span>
+          </div>
+          <button class="switch" id="setKeepLoaded" role="switch" aria-checked="false" aria-label="Keep AI loaded"><i></i></button>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.lowMemory">Low-memory mode</span>
+            <span class="row-sub">Always use the lightest AI</span>
+          </div>
+          <button class="switch" id="setLowMemory" role="switch" aria-checked="false" aria-label="Low-memory mode"><i></i></button>
+        </div>
+        <div class="row">
+          <div class="row-text">
+            <span class="row-title" data-i18n="settings.history">Keep history</span>
+            <span class="row-sub">Stored on this PC only</span>
+          </div>
+          <button class="switch" id="setStoreHistory" role="switch" aria-checked="false" aria-label="Keep history"><i></i></button>
+        </div>
+      </div>
+
+      <p class="footnote">Vela works locally. Nothing leaves this PC.</p>
+      <div class="notice" id="settingsNotice" hidden></div>
+    </section>
+
+    <!-- RULES ------------------------------------------------------------ -->
+    <section class="view" data-view="rules" aria-labelledby="rulesHeading">
+      <h2 class="title" id="rulesHeading" data-i18n="view.rules">Rules</h2>
+      <div class="empty">
+        <p class="subtle">No rules yet.</p>
+        <p class="footnote">Conditional automations — “when OBS starts, limit Chrome to 20%” — arrive once actions are wired up.</p>
+      </div>
+    </section>
+
+    <!-- HISTORY ---------------------------------------------------------- -->
+    <section class="view" data-view="history" aria-labelledby="historyHeading">
+      <h2 class="title" id="historyHeading" data-i18n="view.history">History</h2>
+      <div class="empty">
+        <p class="subtle">Nothing yet.</p>
+        <p class="footnote">Completed actions will be listed here, each with an undo where one exists.</p>
+      </div>
+    </section>
+
+    <!-- DIAGNOSTICS ------------------------------------------------------ -->
+    <section class="view" data-view="diagnostics" aria-labelledby="diagHeading">
+      <h2 class="title" id="diagHeading" data-i18n="view.diagnostics">Diagnostics</h2>
+      <dl class="specs" id="diagSpecs"></dl>
+      <div class="actions">
+        <button class="btn" id="btnOpenLogs" type="button">Open Logs</button>
+      </div>
+      <div class="notice" id="diagNotice" hidden></div>
+    </section>
+
+  </div>
+
+  <!-- DROP OVERLAY ------------------------------------------------------- -->
+  <div class="drop" id="drop" aria-hidden="true">
+    <div class="drop-inner">
+      <svg viewBox="0 0 24 24" class="drop-icon" aria-hidden="true"><path d="M12 16V4M12 4 7.5 8.5M12 4l4.5 4.5M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/></svg>
+      <span id="dropLabel">Drop a file to use it</span>
+    </div>
+  </div>
+
+</main>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

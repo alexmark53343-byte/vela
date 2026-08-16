@@ -1,0 +1,6 @@
+build/
+*.exe
+*.syso
+.preview/
+README.dev.md.bak
+*.log
