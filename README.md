@@ -49,6 +49,10 @@ display language automatically.
 | *"create note.txt on the desktop"* | asks first, creates it, then verifies it exists |
 | *"open spotify"* | launches it |
 
+Every row above is checked against the real model by `TestLiveClassification`,
+not written from memory. On a Ryzen 5 5600X with an RTX 3050 it takes three to
+four seconds to understand a request.
+
 <img src="docs/search.png" alt="Search results" width="760">
 
 ---
