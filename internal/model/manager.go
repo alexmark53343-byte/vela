@@ -93,6 +93,8 @@ type Manager struct {
 	attempted map[string]bool
 	// usableVRAM is what the plan was sized against.
 	usableVRAM uint64
+	// cloud, when set, answers instead of the local runtime.
+	cloud Backend
 
 	onStatus func(Status)
 }
@@ -455,6 +457,10 @@ func (m *Manager) startServer(ctx context.Context, sel Selection, cap hardware.C
 		return err
 	}
 
+	if srv.cmd != nil && srv.cmd.Process != nil {
+		m.recordRuntimePID(srv.cmd.Process.Pid)
+	}
+
 	m.mu.Lock()
 	old := m.server
 	m.server = srv
@@ -466,7 +472,38 @@ func (m *Manager) startServer(ctx context.Context, sel Selection, cap hardware.C
 	return nil
 }
 
-// Client returns an inference client, loading the model if it was unloaded.
+// Backend returns something that can answer, preferring the cloud only when it
+// has been switched on and a key is present.
+//
+// Local stays the default. Nothing here downgrades the promise that Vela works
+// without an account; the cloud path exists because the machine has one
+// graphics card and sometimes another application needs it.
+func (m *Manager) Backend(ctx context.Context, cap hardware.Capability) (Backend, error) {
+	m.mu.RLock()
+	cloud := m.cloud
+	m.mu.RUnlock()
+	if cloud != nil {
+		return cloud, nil
+	}
+	return m.Client(ctx, cap)
+}
+
+// UseCloud switches the backend. Passing nil returns to the local runtime and
+// frees the graphics card.
+func (m *Manager) UseCloud(c Backend, name string) {
+	m.mu.Lock()
+	m.cloud = c
+	m.mu.Unlock()
+	if c != nil {
+		// Switching away frees the graphics card, which is the whole reason the
+		// option exists on a machine with one card and two applications.
+		m.Unload("switched to the cloud backend")
+		m.log("model.cloud_enabled", map[string]any{"backend": name})
+	}
+}
+
+// Client returns the local inference client, loading the model if it was
+// unloaded.
 func (m *Manager) Client(ctx context.Context, cap hardware.Capability) (*Client, error) {
 	m.mu.RLock()
 	srv, client := m.server, m.client

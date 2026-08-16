@@ -60,7 +60,7 @@ func (s *Shell) understand(ctx context.Context, request string) (any, error) {
 	cap := s.capab
 	s.mu.RUnlock()
 
-	client, err := s.models.Client(ctx, cap)
+	client, err := s.models.Backend(ctx, cap)
 	if err != nil {
 		return nil, err
 	}
@@ -416,7 +416,7 @@ func (s *Shell) webRunner(cap hardware.Capability) executor.Runner {
 	}
 	r.Web = web.New()
 	r.Answer = func(ctx context.Context, question string, sources []executor.Source) (string, error) {
-		client, err := s.models.Client(ctx, cap)
+		client, err := s.models.Backend(ctx, cap)
 		if err != nil {
 			return "", err
 		}

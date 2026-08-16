@@ -44,6 +44,29 @@ func (s *Shell) startModelManager() error {
 		func(event string, fields map[string]any) { s.log.Info(event, fields) },
 	)
 	mgr.OnStatus(s.onModelStatus)
+	// A previous run that was force-killed leaves its inference server behind,
+	// holding the graphics card. Clear it before starting a new one.
+	mgr.KillOrphanedRuntime()
+
+	// A key in the environment switches Vela to the cloud and frees the graphics
+	// card for whatever else needs it. Local remains the default: with no key
+	// set, nothing changes and nothing leaves the PC.
+	switch {
+	case func() bool {
+		c, ok := model.NewGroq("")
+		if ok {
+			mgr.UseCloud(c, "groq "+c.Model)
+		}
+		return ok
+	}():
+	case func() bool {
+		c, ok := model.NewAnthropic("")
+		if ok {
+			mgr.UseCloud(c, "anthropic "+c.Model)
+		}
+		return ok
+	}():
+	}
 	s.models = mgr
 
 	ctx, cancel := context.WithCancel(context.Background())

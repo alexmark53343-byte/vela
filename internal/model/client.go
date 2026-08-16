@@ -11,10 +11,21 @@ import (
 	"time"
 )
 
-// Client talks to a running llama-server over its OpenAI-compatible endpoint.
+// Client talks to any OpenAI-compatible endpoint.
+//
+// That is llama-server locally, and it is also Groq, which speaks the same
+// shape. One client for both is not a coincidence worth spending code on: the
+// dialect is the same, so the only differences are an address, a key and a
+// model name.
 type Client struct {
 	BaseURL string
-	HTTP    *http.Client
+	// APIKey is empty for the local runtime, which needs no authentication
+	// because it only listens on loopback.
+	APIKey string
+	// Model names the remote model. The local runtime serves whatever it was
+	// started with and ignores this.
+	Model string
+	HTTP  *http.Client
 }
 
 // NewClient returns a client for a running server.
@@ -34,6 +45,7 @@ type Message struct {
 }
 
 type chatRequest struct {
+	Model    string    `json:"model,omitempty"`
 	Messages []Message `json:"messages"`
 	// ChatTemplateKwargs turns off Qwen3's reasoning pass. Measured on a 14B:
 	// the same schema-constrained request took 46.2s and 337 tokens with it on,
@@ -87,6 +99,7 @@ func (c *Client) Complete(ctx context.Context, messages []Message, opts Options)
 		opts.MaxTokens = 1024
 	}
 	body := chatRequest{
+		Model:              c.Model,
 		Messages:           messages,
 		Temperature:        opts.Temperature,
 		MaxTokens:          opts.MaxTokens,
@@ -113,6 +126,9 @@ func (c *Client) Complete(ctx context.Context, messages []Message, opts Options)
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	if c.APIKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.APIKey)
+	}
 
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
