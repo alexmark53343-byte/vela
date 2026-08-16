@@ -28,14 +28,23 @@ func TestLiveClassification(t *testing.T) {
 		request string
 		want    Kind
 	}{
+		// English, as the README writes them.
 		{"find my flight to Paris", SearchFiles},
-		{"where is my minecraft config", SearchFiles},
 		{"how much space is left", DiskUsage},
-		{"what is eating my ram", ListProcesses},
-		{"che ore sono", GetTime},
 		{"what is the latest OBS version", WebLookup},
 		{"create note.txt on the desktop", CreateFile},
 		{"open spotify", LaunchApp},
+		// Italian, as the user actually types them. This is the set that
+		// matters: the panel speaks Italian, so the requests arrive in Italian.
+		{"mi cerchi il mio volo a parigi?", SearchFiles},
+		{"trova la config di minecraft", SearchFiles},
+		{"quanto spazio mi resta", DiskUsage},
+		{"cosa mi sta mangiando la ram", ListProcesses},
+		{"che ore sono", GetTime},
+		{"che versione di minecraft siamo arrivati", WebLookup},
+		{"creami un file note.txt sul desktop", CreateFile},
+		{"apri spotify", LaunchApp},
+		{"crea una cartella progetti sul desktop", CreateFolder},
 	}
 
 	for _, c := range cases {
@@ -56,7 +65,7 @@ func TestLiveClassification(t *testing.T) {
 func classify(base, request string) (Intent, time.Duration, error) {
 	body, _ := json.Marshal(map[string]any{
 		"messages": []map[string]string{
-			{"role": "system", "content": SystemPrompt},
+			{"role": "system", "content": SystemPromptFor(os.Getenv("VELA_LANG"))},
 			{"role": "user", "content": UserPrompt(request)},
 		},
 		"temperature":          0.1,

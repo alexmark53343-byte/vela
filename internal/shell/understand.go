@@ -166,8 +166,10 @@ func (s *Shell) understand(ctx context.Context, request string) (any, error) {
 		Warnings:  parsed.Warnings,
 		ElapsedMS: elapsed.Milliseconds(),
 	}
-	if plan.Runnable && !plan.NeedsConfirmation {
-		// Read-only and agreed: the guardrail decides, then it runs.
+	if plan.Runnable {
+		// Every runnable plan goes here, including the ones that need agreeing to.
+		// executePlan is what mints the confirmation token, so excluding them
+		// left the panel showing a title with no buttons and no way forward.
 		return s.executePlan(ctx, parsed, plan, elapsed), nil
 	}
 

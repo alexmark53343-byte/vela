@@ -146,6 +146,11 @@ func Build(in intent.Intent) Plan {
 		p.add("launch_application", "Open "+strconv.Quote(in.Query),
 			map[string]any{"name": in.Query})
 
+	case intent.CloseApp:
+		p.Title = "Close " + strconv.Quote(in.Query)
+		p.add("stop_process", "Close "+strconv.Quote(in.Query),
+			map[string]any{"name": in.Query})
+
 	case intent.GetTime:
 		p.Title = "Time and date"
 		p.add("get_time", "Read the clock", nil)

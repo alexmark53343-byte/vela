@@ -147,6 +147,8 @@ func (r Runner) Run(ctx context.Context, plan planner.Plan, in intent.Intent) Re
 		return Create(firstLocation(in), in.Query, true, p)
 	case intent.LaunchApp:
 		return Launch(in.Query, p)
+	case intent.CloseApp:
+		return CloseApp(in.Query, p)
 	case intent.GetTime:
 		return runTime(p)
 	case intent.WebLookup:

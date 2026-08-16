@@ -30,6 +30,10 @@ type Phrases struct {
 	ConfirmCreate string // %s
 	ConfirmOpen   string // %s
 	Cancelled     string
+	NotInstalled  string // %s
+	NotRunning    string // %s
+	Closed        string
+	StillRunning  string // %d
 }
 
 var phrasesEN = Phrases{
@@ -55,6 +59,10 @@ var phrasesEN = Phrases{
 	ConfirmCreate: "Vela will create %s. Nothing has been written yet.",
 	ConfirmOpen:   "Vela will open %s.",
 	Cancelled:     "Cancelled. Nothing was changed.",
+	NotInstalled:  "Vela could not find %s installed on this PC.",
+	NotRunning:    "%s is not running.",
+	Closed:        "Closed",
+	StillRunning:  "%d window(s) refused to close, probably with unsaved work.",
 }
 
 var phrasesIT = Phrases{
@@ -80,6 +88,10 @@ var phrasesIT = Phrases{
 	ConfirmCreate: "Vela creerà %s. Non è stato ancora scritto niente.",
 	ConfirmOpen:   "Vela aprirà %s.",
 	Cancelled:     "Annullato. Non è stato modificato niente.",
+	NotInstalled:  "Vela non ha trovato %s installato su questo PC.",
+	NotRunning:    "%s non è in esecuzione.",
+	Closed:        "Chiuso",
+	StillRunning:  "%d finestra/e hanno rifiutato di chiudersi, probabilmente con lavoro non salvato.",
 }
 
 // PhrasesFor returns the table for a language name, falling back to English.

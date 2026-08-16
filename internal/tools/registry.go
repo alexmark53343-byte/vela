@@ -151,8 +151,8 @@ func init() {
 		Category: CatProcess, Risk: Medium, Confirm: true, Verify: true})
 	register(Tool{Name: "start_process", Summary: "Start a program", Category: CatProcess,
 		Risk: Medium, Confirm: true, Verify: true})
-	register(Tool{Name: "stop_process", Summary: "Stop a program", Category: CatProcess,
-		Risk: Dangerous, Confirm: true, Verify: true})
+	register(Tool{Name: "stop_process", Summary: "Close a program", Category: CatProcess,
+		Risk: Dangerous, Confirm: true, Verify: true, Implemented: true})
 
 	// APPLICATION
 	register(Tool{Name: "detect_installed_application", Summary: "Check what is installed",

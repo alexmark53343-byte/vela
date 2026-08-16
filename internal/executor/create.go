@@ -107,23 +107,29 @@ func Create(loc intent.Location, name string, folder bool, p Phrases) Result {
 // line here, which is the difference between opening an application and
 // running one.
 func Launch(name string, p Phrases) Result {
-	safe, err := SafeName(name)
-	if err != nil {
+	if _, err := SafeName(name); err != nil {
 		return Result{Failed: err.Error()}
 	}
-	if !strings.HasSuffix(strings.ToLower(safe), ".exe") {
-		safe += ".exe"
+
+	app, ok := FindApp(name)
+	if !ok {
+		// Saying "not installed" is more useful than a launch that silently
+		// does nothing, which is what happened before this lookup existed.
+		return Result{Failed: fmt.Sprintf(p.NotInstalled, name)}
 	}
 
-	// start with no shell: arguments are passed as a slice, so a name
-	// containing quotes cannot become extra commands.
-	cmd := exec.Command("cmd", "/c", "start", "", safe)
+	// Arguments go through as a slice, never a shell string, so a name with
+	// quotes in it cannot become extra commands.
+	cmd := exec.Command("explorer.exe", app.Path)
 	if err := cmd.Start(); err != nil {
-		return Result{Failed: fmt.Sprintf("Vela could not open %s", name)}
+		return Result{Failed: fmt.Sprintf("Vela could not open %s", app.Name)}
 	}
 	return Result{
-		Title:    p.Opened,
-		Summary:  safe,
-		Verified: false, // starting is not proof it stayed running
+		Title:   p.Opened,
+		Summary: app.Name,
+		// Starting a program is not proof it stayed running, and Vela does not
+		// claim what it cannot check.
+		Verified: false,
+		Notes:    []string{app.Path},
 	}
 }

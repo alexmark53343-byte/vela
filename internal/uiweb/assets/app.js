@@ -207,7 +207,8 @@
     el.resultActions.innerHTML = '';
     if (res.confirm_token) {
       // Nothing has been written yet. These two buttons are the decision.
-      addAction(t('action.confirm'), function () {
+      addAction(t(res.intent && res.intent.intent === 'LAUNCH_APP'
+                 ? 'action.doOpen' : 'action.confirm'), function () {
         call('plan.confirm', { token: res.confirm_token })
           .then(showResult)
           .catch(function (err) {

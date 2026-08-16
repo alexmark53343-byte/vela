@@ -83,23 +83,22 @@ Pick the intent first:
 - CREATE_FILE   make a file. query = name, locations = where
 - CREATE_FOLDER make a folder. query = name, locations = where
 - LAUNCH_APP    open a program. query = name
+- CLOSE_APP     close or quit a running program. query = name
 - WEB_LOOKUP    a question needing current info from the internet
 - UNKNOWN       only when none of the above fits
 
 Examples:
 "where is my minecraft config" -> SEARCH_FILES, query "minecraft config", locations ["appdata"]
-"mi cerchi il mio volo a parigi?" -> SEARCH_FILES, query "volo parigi"
 "how much space is left" -> GET_DISK_USAGE
 "che ore sono" -> GET_TIME
 "crea un file note.txt sul desktop" -> CREATE_FILE, query "note.txt", locations ["desktop"]
 "apri spotify" -> LAUNCH_APP, query "spotify"
+"chiudi curse forge" -> CLOSE_APP, query "curse forge"
 "che versione di minecraft siamo arrivati" -> WEB_LOOKUP, query "latest Minecraft version"
 
 Rules:
-- "query" is the phrase alone, never the whole sentence. For WEB_LOOKUP write
-  it in English whatever language the user used.
-- "locations" holds the fewest places, never repeated. Prefer "user_profile"
-  for anything called "my"; "all_drives" only for the whole computer.
+- "query" is the phrase alone, never the whole sentence. For WEB_LOOKUP write it in English.
+- "locations": fewest places, never repeated. "user_profile" for "my"; "all_drives" only for the whole computer.
 - Omit fields that do not apply. Do not invent values.
 - "reason" only for UNKNOWN.`
 

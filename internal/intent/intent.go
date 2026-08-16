@@ -37,6 +37,9 @@ const (
 	CreateFolder Kind = "CREATE_FOLDER"
 	// LaunchApp starts a program.
 	LaunchApp Kind = "LAUNCH_APP"
+	// CloseApp stops a running program. Its opposite exists as a separate
+	// intent because a model with no way to say "close" will say "open".
+	CloseApp Kind = "CLOSE_APP"
 	// Unknown is what the model must answer when it does not understand.
 	// Offering it an honest way out is what stops it inventing an action.
 	Unknown Kind = "UNKNOWN"
@@ -46,7 +49,7 @@ const (
 func AllKinds() []Kind {
 	return []Kind{SearchFiles, OpenFolder, InspectFile, DiskUsage,
 		LargestFolder, ListProcesses, InspectSystem, WebLookup, GetTime,
-		CreateFile, CreateFolder, LaunchApp, Unknown}
+		CreateFile, CreateFolder, LaunchApp, CloseApp, Unknown}
 }
 
 // Location is a coarse, named place to look. The model never sees or writes a
@@ -230,7 +233,7 @@ func requireFields(in Intent) Intent {
 				Reason:   "Vela could not tell which file to inspect",
 				Warnings: in.Warnings}
 		}
-	case WebLookup, LaunchApp:
+	case WebLookup, LaunchApp, CloseApp:
 		if in.Query == "" {
 			return Intent{Kind: Unknown,
 				Reason:   "Vela could not tell what you meant",
@@ -456,7 +459,7 @@ func clearIrrelevantFields(in Intent) Intent {
 		allowed = uses("query", "locations")
 	case ListProcesses:
 		allowed = uses("process")
-	case WebLookup, LaunchApp:
+	case WebLookup, LaunchApp, CloseApp:
 		allowed = uses("query")
 	case CreateFile, CreateFolder:
 		allowed = uses("query", "locations")
