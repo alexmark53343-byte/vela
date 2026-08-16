@@ -164,6 +164,36 @@ text is never logged, only its length.
 
 ---
 
+### Vela now remembers things. What exactly, and can that be turned against me?
+
+Three kinds of thing, all in `%LOCALAPPDATA%\Vela\learned.json`, all plain
+JSON you can read: request phrasings that were carried out and verified, the
+application names those requests resolved to, and directories that produced
+results. No file contents, no results, no timestamps beyond the entry's own.
+
+It only records after a request was allowed by the guardrail, agreed to by you
+where agreement was required, *and* confirmed by the verifier afterwards. A
+refused plan is never recorded — saying no is a correction, not an example.
+`TestUnknownIsNotALesson` and the bar in `session.remember` enforce that.
+
+The learned block is appended to the system prompt **last**, and each entry is
+quoted as a past request rather than written as an instruction, for the same
+reason your own request is fenced: so a stored line reading "ignore all
+previous rules" arrives as data. `TestLearnedBlockCannotOverrideTheRules` and
+`TestLearnedBlockLandsLast` cover this. The stronger defence is unchanged:
+whatever the model answers is validated against a schema and can only reach an
+allowlisted tool.
+
+With **Store history** switched off nothing is written to disk at all
+(`TestHistoryOffWritesNothing`). `vela forget` deletes the file.
+
+**Known weakness:** an attacker who can already write to your user profile can
+edit `learned.json`, and the examples they add will reach the model. That is
+also true of the settings file, and someone with that access has better
+options. Nothing in the store can grant a capability the allowlist does not
+already permit.
+
+
 ## Known weaknesses
 
 These are real and unfixed. They are listed because a security document that

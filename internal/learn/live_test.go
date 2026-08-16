@@ -171,3 +171,93 @@ func classify(base, lang, learned, request string) (intent.Intent, time.Duration
 	in, err := intent.Parse([]byte(out.Choices[0].Message.Content))
 	return in, time.Since(started), err
 }
+
+// TestLearningHelpsWhereItShould is the harder half of the measurement.
+//
+// The first benchmark scored 18/18 with and without memory, which proves the
+// memory is harmless and proves nothing else: there was no headroom. These
+// requests are the ones a person types when they already know what they mean
+// and the assistant does not — a bare application name, a pronoun, a habit.
+// Nothing in the wording says what to do, so the only thing that can decide is
+// what happened last time.
+func TestLearningHelpsWhereItShould(t *testing.T) {
+	base := os.Getenv("VELA_LIVE")
+	if base == "" {
+		t.Skip("set VELA_LIVE to the llama-server address")
+	}
+	lang := os.Getenv("VELA_LANG")
+	if lang == "" {
+		lang = "Italiano"
+	}
+
+	bench := []struct {
+		request string
+		want    intent.Kind
+	}{
+		{"curse", intent.LaunchApp},
+		{"spotify", intent.LaunchApp},
+		{"steam", intent.LaunchApp},
+		{"il solito", intent.LaunchApp},
+		{"ram", intent.ListProcesses},
+		{"disco", intent.DiskUsage},
+		{"ora", intent.GetTime},
+		{"il curriculum", intent.SearchFiles},
+		{"la bolletta", intent.SearchFiles},
+		{"download", intent.OpenFolder},
+	}
+
+	// A history in which this person opens applications by name, checks the
+	// machine with one word, and looks for documents by what they are.
+	seed := []struct{ request, kind string }{
+		{"discord", "LAUNCH_APP"},
+		{"chrome", "LAUNCH_APP"},
+		{"il solito discord", "LAUNCH_APP"},
+		{"cpu", "LIST_PROCESSES"},
+		{"memoria", "LIST_PROCESSES"},
+		{"spazio", "GET_DISK_USAGE"},
+		{"orario", "GET_TIME"},
+		{"la fattura", "SEARCH_FILES"},
+		{"il contratto", "SEARCH_FILES"},
+		{"documenti", "OPEN_FOLDER"},
+	}
+
+	run := func(name string, store *learn.Store) int {
+		correct := 0
+		for _, c := range bench {
+			block := ""
+			if store != nil {
+				block = store.Prompt(c.request)
+			}
+			got, _, err := classify(base, lang, block, c.request)
+			if err != nil {
+				t.Fatalf("%s: %q: %v", name, c.request, err)
+			}
+			mark := "MISS"
+			if got.Kind == c.want {
+				mark = "ok  "
+				correct++
+			}
+			t.Logf("%-8s %s %-20s -> %-14s want %s", name, mark, c.request, got.Kind, c.want)
+		}
+		return correct
+	}
+
+	empty := learn.Open(filepath.Join(t.TempDir(), "empty.json"), false)
+	baseline := run("cold", empty)
+
+	taught := learn.Open(filepath.Join(t.TempDir(), "taught.json"), false)
+	for _, s := range seed {
+		taught.LearnExample(s.request, s.kind)
+	}
+	learned := run("taught", taught)
+
+	total := len(bench)
+	t.Logf("")
+	t.Logf("  ambiguous, no memory:   %2d/%d  (%.0f%%)", baseline, total, 100*float64(baseline)/float64(total))
+	t.Logf("  ambiguous, with memory: %2d/%d  (%.0f%%)", learned, total, 100*float64(learned)/float64(total))
+	t.Logf("  difference:             %+d", learned-baseline)
+
+	if learned < baseline {
+		t.Errorf("memory made ambiguous requests worse: %d with, %d without", learned, baseline)
+	}
+}

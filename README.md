@@ -76,6 +76,17 @@ memory at all. The weights load when you press the hotkey — roughly six second
 on a Ryzen 5 5600X with an RTX 3050, most of it while you are still typing — and
 are released again after three idle minutes.
 
+**It learns your machine, not everyone's.** Requests that were understood,
+carried out and then verified are remembered, and the closest few are fed back
+into the next prompt as examples of how you phrase things. Nothing is learned
+from a plan you refused, nothing is learned from a failure, and with history
+switched off nothing is written at all. `vela forget` erases the lot.
+
+**It runs on a Mac too, in a terminal.** The tray icon, the global hotkey and
+the frosted panel are hand-rolled Win32 and stay on Windows. Everything
+underneath — understanding, planning, the guardrail, the verifier — builds and
+runs on macOS and Linux as `velactl`.
+
 **It refuses to lie to you.** This is the part that took the most work:
 
 - Nothing is reported as done until the system has been re-read to confirm it
