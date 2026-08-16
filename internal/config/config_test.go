@@ -225,3 +225,23 @@ func TestEveryAppearanceValueSurvivesValidation(t *testing.T) {
 		}
 	}
 }
+
+// TestMigrationShortensIdleWindow covers the settings file the user already
+// has. The change that stops Vela squatting on the graphics card lives in the
+// defaults, and defaults do not reach anyone who has run the app before.
+func TestMigrationShortensIdleWindow(t *testing.T) {
+	c := Default()
+	c.Version = 3
+	c.Model.AutoUnloadMinutes = 20
+
+	if !migrate(&c) {
+		t.Fatal("a version 3 settings file was not migrated")
+	}
+	if c.Model.AutoUnloadMinutes != Default().Model.AutoUnloadMinutes {
+		t.Errorf("idle window stayed at %d minutes after migration",
+			c.Model.AutoUnloadMinutes)
+	}
+	if c.Version != CurrentVersion {
+		t.Errorf("version %d after migration, want %d", c.Version, CurrentVersion)
+	}
+}

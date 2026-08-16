@@ -93,7 +93,7 @@ type Privacy struct {
 }
 
 // CurrentVersion is bumped when a migration is required.
-const CurrentVersion = 3
+const CurrentVersion = 4
 
 // Default returns the shipped configuration.
 func Default() Config {
@@ -259,6 +259,13 @@ func migrate(c *Config) bool {
 		// allow_web arrived in v3, switched on because the user asked for it.
 		// An absent key would otherwise read as a deliberate refusal.
 		c.Privacy.AllowWeb = true
+	}
+	if c.Version < 4 {
+		// Vela used to load the model at startup and hold it for twenty idle
+		// minutes. It now loads when the panel opens and lets go after three,
+		// and a settings file written before that change would quietly keep the
+		// old behaviour: the one thing the change exists to stop.
+		c.Model.AutoUnloadMinutes = Default().Model.AutoUnloadMinutes
 	}
 	c.Version = CurrentVersion
 	return true
